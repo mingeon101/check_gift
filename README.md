@@ -2,16 +2,25 @@
 
 Firebase Realtime Database의 `/number`를 총 당첨 인원으로 사용합니다. 서버가 요청을 트랜잭션으로 확정한 순서대로 당첨 순번을 배정합니다. 남은 인원은 총 당첨 인원에서 확정된 당첨 인원을 뺀 값입니다.
 
-## 배포
+## GitHub Pages 배포
 
-Firebase 프로젝트 `coupon-be4b5`에서 Cloud Functions를 배포할 수 있는 Blaze 요금제와 Firebase CLI 권한이 필요합니다. Firebase CLI로 로그인 후 저장소 루트에서 실행하세요.
+저장소의 **Settings → Pages**에서 다음과 같이 설정하고 저장하세요.
+
+- Source에서 **Deploy from a branch** 선택
+- Branch에서 **main**, 폴더에서 **/docs** 선택
+
+배포 후 사이트 주소는 [경품 당첨 확인](https://mingeon101.github.io/check_gift/)입니다. 사이트 파일은 `docs/`에 있습니다.
+
+## Firebase 당첨 API 배포
+
+Firebase 프로젝트 `coupon-be4b5`에 Cloud Functions를 배포할 수 있는 Blaze 요금제 및 배포 권한이 필요합니다. Firebase CLI로 로그인 후 저장소 루트에서 실행하세요.
 
 ```sh
 npm --prefix functions install
-firebase deploy --only functions:gift,hosting --project coupon-be4b5
+firebase deploy --only functions:gift --project coupon-be4b5
 ```
 
-배포 명령에 표시된 Hosting URL에서 확인합니다. 화면과 API는 같은 Firebase Hosting 주소를 사용합니다.
+GitHub Pages는 [당첨 API](https://us-central1-coupon-be4b5.cloudfunctions.net/gift)를 호출합니다. 운영 도메인을 변경하면 `functions/index.js`의 CORS 허용 주소도 변경하세요.
 
 ## 운영
 

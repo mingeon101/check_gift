@@ -7,7 +7,10 @@ const { reserve } = require("./claim");
 initializeApp({ databaseURL: "https://coupon-be4b5-default-rtdb.firebaseio.com" });
 const root = getDatabase().ref();
 
-exports.gift = onRequest({ region: "us-central1" }, async (req, res) => {
+exports.gift = onRequest({
+  region: "us-central1",
+  cors: ["https://mingeon101.github.io"],
+}, async (req, res) => {
   res.set("Cache-Control", "no-store");
 
   try {

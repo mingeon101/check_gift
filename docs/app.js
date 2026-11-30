@@ -1,6 +1,7 @@
 const button = document.querySelector("#check");
 const remaining = document.querySelector("#remaining");
 const result = document.querySelector("#result");
+const apiUrl = "https://us-central1-coupon-be4b5.cloudfunctions.net/gift";
 const tokenKey = "check-gift-entry-v1";
 let countRequest = 0;
 
@@ -14,7 +15,7 @@ function getToken() {
 }
 
 async function request(options) {
-  const response = await fetch("/api/gift", {
+  const response = await fetch(apiUrl, {
     ...options,
     cache: "no-store",
     signal: AbortSignal.timeout(15000),
