@@ -1,0 +1,22 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "number": {
+      ".read": true
+    },
+    "giftEvent": {
+      ".validate": "auth != null && root.child('number').isNumber() && root.child('number').val() % 1 == 0 && !data.child('winners').child(auth.uid).exists() && newData.child('claimed').isNumber() && newData.child('claimed').val() == (data.child('claimed').exists() ? data.child('claimed').val() + 1 : 1) && newData.child('claimed').val() <= root.child('number').val() && newData.child('winners').child(auth.uid).val() == newData.child('claimed').val()",
+      "claimed": {
+        ".read": true,
+        ".write": "auth != null && newData.isNumber()"
+      },
+      "winners": {
+        "$uid": {
+          ".read": "auth != null && auth.uid == $uid",
+          ".write": "auth != null && auth.uid == $uid && !data.exists() && newData.isNumber()"
+        }
+      }
+    }
+  }
+}
