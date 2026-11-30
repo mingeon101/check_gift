@@ -113,24 +113,27 @@ async function checkEntry() {
   return entry;
 }
 
-button.addEventListener("click", async () => {
-  button.disabled = true;
-  button.textContent = "확인 중…";
-  result.hidden = true;
+async function checkAutomatically() {
+  button.hidden = true;
+  showResult("pending", "당첨 여부를 확인 중이에요…");
   try {
     const entry = navigator.locks
       ? await navigator.locks.request(storageKey, checkEntry)
       : await checkEntry();
     displayEntry(entry);
   } catch {
-    showResult("error", "당첨 여부를 확인하지 못했어요. 브라우저 저장소를 허용한 뒤 다시 시도해 주세요.");
+    showResult("error", "당첨 여부를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.");
+    button.hidden = false;
   } finally {
-    button.disabled = false;
-    button.textContent = "당첨 여부 다시 확인하기";
     void refreshCount();
   }
-});
+}
 
+button.addEventListener("click", checkAutomatically);
 const savedEntry = readEntry();
-if (savedEntry) displayEntry(savedEntry);
-void refreshCount();
+if (savedEntry?.position !== undefined) {
+  displayEntry(savedEntry);
+  void refreshCount();
+} else {
+  void checkAutomatically();
+}
