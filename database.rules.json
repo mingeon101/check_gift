@@ -3,7 +3,8 @@
     ".read": false,
     ".write": false,
     "number": {
-      ".read": true
+      ".read": true,
+      ".write": "auth != null && root.child('adminUsers').child(auth.uid).val() == true && newData.isNumber() && newData.val() >= 0 && newData.val() % 1 == 0 && newData.val() <= 9007199254740991"
     },
     "giftEvent": {
       "claimed": {
@@ -13,7 +14,8 @@
         "$key": {
           ".read": "$key.matches(/^[a-f0-9]{64}$/)"
         }
-      }
+      },
+      ".write": "auth != null && root.child('adminUsers').child(auth.uid).val() == true && !newData.exists()"
     },
     "giftSlots": {
       ".read": true,
@@ -32,10 +34,17 @@
         "round": {
           ".validate": "newData.isString() && newData.val() == (root.child('giftRound').exists() ? root.child('giftRound').val() : 'legacy')"
         }
-      }
+      },
+      ".write": "auth != null && root.child('adminUsers').child(auth.uid).val() == true && !newData.exists()"
     },
     "giftRound": {
-      ".read": true
+      ".read": true,
+      ".write": "auth != null && root.child('adminUsers').child(auth.uid).val() == true && newData.isString() && newData.val().matches(/^[a-f0-9-]{36}$/)"
+    },
+    "adminUsers": {
+      "$uid": {
+        ".read": "auth != null && auth.uid == $uid"
+      }
     }
   }
 }

@@ -5,9 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#121d2c">
   <title>경품 관리자</title>
-  <link rel="stylesheet" href="./admin.css?v=realtime">
-  <script defer src="https://accounts.google.com/gsi/client"></script>
-  <script type="module" src="./admin.js?v=realtime"></script>
+  <link rel="stylesheet" href="./admin.css?v=firebase-email">
+  <script type="module" src="./admin.js?v=firebase-email"></script>
 </head>
 <body>
   <main>
@@ -17,12 +16,15 @@
     </header>
     <section aria-labelledby="access-title">
       <h2 id="access-title">관리자 연결</h2>
-      <div class="actions">
-        <button id="connect" type="button">Google 계정으로 연결</button>
-        <button id="disconnect" type="button" hidden>연결 해제</button>
-      </div>
-      <p id="access-help" class="muted">Firebase 관리자 권한이 있는 Google 계정으로 연결하세요.</p>
-      <a id="console-link" href="https://console.firebase.google.com/project/coupon-be4b5/database/coupon-be4b5-default-rtdb/data" target="_blank" rel="noopener" hidden>Firebase 콘솔에서 관리</a>
+      <form id="connect">
+        <label for="email">이메일</label>
+        <input id="email" type="email" autocomplete="username" required>
+        <label for="password">비밀번호</label>
+        <input id="password" type="password" autocomplete="current-password" required>
+        <button type="submit">로그인</button>
+      </form>
+      <p id="account" class="muted" hidden></p>
+      <button id="disconnect" type="button" hidden>로그아웃</button>
     </section>
     <div class="dashboard">
       <section aria-labelledby="manage-title">
