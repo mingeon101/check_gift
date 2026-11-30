@@ -1,5 +1,7 @@
 const databaseUrl = "https://coupon-be4b5-default-rtdb.firebaseio.com";
+const legacyRound = "legacy";
 const storageKey = "check-gift-event-1";
+const settingsKey = storageKey + ":settings";
 const tokenPattern = /^[a-f0-9]{64}$/;
 
 const button = document.querySelector("#check");
@@ -9,6 +11,9 @@ let drag = null;
 const remaining = document.querySelector("#remaining");
 const result = document.querySelector("#result");
 let countRequest = 0;
+let activeSettings;
+let settingsRequest;
+
 
 async function database(path, options = {}) {
   const { body } = options;
@@ -29,12 +34,74 @@ async function database(path, options = {}) {
   return response.json();
 }
 
+function storageKeyFor(round) {
+  return round === legacyRound ? storageKey : storageKey + "-" + round;
+}
+
+async function readRound() {
+  return (await database("/giftRound")) ?? legacyRound;
+}
+
+function sameSettings(a, b) {
+  return a?.round === b.round && a?.total === b.total;
+}
+
+function resetTicket() {
+  drag = null;
+  ticket.disabled = false;
+  ticket.classList.remove("revealed", "dragging");
+  ticket.style.removeProperty("--slide");
+  swipeHint.hidden = false;
+  result.hidden = true;
+  button.hidden = true;
+}
+
+function updateCache(settings) {
+  const previous = JSON.parse(localStorage.getItem(settingsKey) ?? "null");
+  const entry = readEntry(settings.round);
+  if (previous?.round !== settings.round) {
+    for (let index = localStorage.length - 1; index >= 0; index--) {
+      const key = localStorage.key(index);
+      if (key && key !== storageKeyFor(settings.round) &&
+          (key === storageKey || key.startsWith(storageKey + "-"))) {
+        localStorage.removeItem(key);
+      }
+    }
+  }
+  if (entry && entry.position !== undefined &&
+      (entry.total !== settings.total || (previous && previous.total !== settings.total))) {
+    saveEntry(settings.round, { key: entry.key });
+  }
+  localStorage.setItem(settingsKey, JSON.stringify(settings));
+}
+
+function syncSettings() {
+  settingsRequest ??= (async () => {
+    const round = await readRound();
+    const total = await database("/number");
+    if (!Number.isSafeInteger(total) || total < 0 || await readRound() !== round) {
+      throw new Error("Invalid or changing event settings");
+    }
+    const settings = { round, total };
+    updateCache(settings);
+    if (activeSettings && !sameSettings(activeSettings, settings)) {
+      resetTicket();
+      void refreshCount();
+    }
+    activeSettings = settings;
+    return settings;
+  })().finally(() => { settingsRequest = undefined; });
+  return settingsRequest;
+}
+
 async function readCounts() {
+  const round = await readRound();
   const [total, storedCount, storedSlots] = await Promise.all([
     database("/number"),
     database("/giftEvent/claimed"),
     database("/giftSlots"),
   ]);
+  if (await readRound() !== round) throw new Error("The event round changed");
   const legacyCount = storedCount ?? 0;
   const slots = storedSlots ?? {};
   if (!Number.isSafeInteger(total) || total < 0 || !Number.isSafeInteger(legacyCount) || legacyCount < 0) {
@@ -42,7 +109,7 @@ async function readCounts() {
   }
   let claimed = legacyCount;
   while (Object.hasOwn(slots, claimed + 1)) claimed++;
-  return { total, claimed, slots };
+  return { total, claimed, slots, round };
 }
 
 async function refreshCount() {
@@ -55,28 +122,31 @@ async function refreshCount() {
   }
 }
 
-function readEntry() {
+function readEntry(round) {
   try {
-    const entry = JSON.parse(localStorage.getItem(storageKey));
+    const entry = JSON.parse(localStorage.getItem(storageKeyFor(round)));
     return tokenPattern.test(entry?.key ?? "") ? entry : null;
   } catch {
     return null;
   }
 }
 
-function saveEntry(entry) {
-  localStorage.setItem(storageKey, JSON.stringify(entry));
+function saveEntry(round, entry) {
+  localStorage.setItem(storageKeyFor(round), JSON.stringify(entry));
 }
 
-async function claim(key) {
-  const legacyPosition = await database("/giftEvent/winners/" + key);
-  if (Number.isSafeInteger(legacyPosition) && legacyPosition > 0) return legacyPosition;
+async function claim(key, round) {
+  if (round === legacyRound) {
+    const legacyPosition = await database("/giftEvent/winners/" + key);
+    if (Number.isSafeInteger(legacyPosition) && legacyPosition > 0) return legacyPosition;
+  }
 
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key));
   const entry = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
 
   for (let attempt = 0; attempt <= 12; attempt++) {
-    const { total, claimed, slots } = await readCounts();
+    const { total, claimed, slots, round: activeRound } = await readCounts();
+    if (activeRound !== round) throw new Error("The event round changed");
     const existing = Object.values(slots).find((slot) => slot?.entry === entry);
     if (existing) return existing.position;
     if (claimed >= total) return null;
@@ -85,7 +155,7 @@ async function claim(key) {
     const position = claimed + 1;
     try {
       // Firebase accepts this write only while the numbered slot is empty.
-      await database("/giftSlots/" + position, { body: { position, entry } });
+      await database("/giftSlots/" + position, { body: { position, entry, round } });
       return position;
     } catch (error) {
       if (error.status !== 412 && error.status !== 401 && error.status !== 403) throw error;
@@ -109,18 +179,22 @@ function displayEntry(entry) {
   }
 }
 
-async function checkEntry() {
-  let entry = readEntry();
+async function checkEntry({ round, total }) {
+  let entry = readEntry(round);
   if (!entry) {
     const bytes = crypto.getRandomValues(new Uint8Array(32));
     const key = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
     entry = { key };
-    saveEntry(entry);
+    saveEntry(round, entry);
   }
 
-  if (entry.position === undefined) {
-    entry.position = await claim(entry.key);
-    saveEntry(entry);
+  if (entry.position === undefined || entry.total !== total) {
+    const position = await claim(entry.key, round);
+    if (!sameSettings(await syncSettings(), { round, total })) {
+      throw new Error("The event settings changed");
+    }
+    entry = { ...entry, position, total };
+    saveEntry(round, entry);
   }
   return entry;
 }
@@ -134,13 +208,17 @@ async function revealResult() {
   showResult("pending", "당첨 여부를 확인 중이에요…");
   if (firstReveal) result.focus({ preventScroll: true });
   try {
+    const settings = await syncSettings();
+    if (!ticket.disabled) return;
     const entry = navigator.locks
-      ? await navigator.locks.request(storageKey, checkEntry)
-      : await checkEntry();
-    displayEntry(entry);
+      ? await navigator.locks.request(storageKeyFor(settings.round), () => checkEntry(settings))
+      : await checkEntry(settings);
+    if (ticket.disabled && sameSettings(activeSettings, settings)) displayEntry(entry);
   } catch {
-    showResult("error", "당첨 여부를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.");
-    button.hidden = false;
+    if (ticket.disabled) {
+      showResult("error", "당첨 여부를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.");
+      button.hidden = false;
+    }
   } finally {
     void refreshCount();
   }
@@ -181,4 +259,13 @@ ticket.addEventListener("click", (event) => {
 });
 
 button.addEventListener("click", revealResult);
+
+function watchSettings() {
+  if (!document.hidden) void syncSettings().catch(() => {});
+}
+
+document.addEventListener("visibilitychange", watchSettings);
+window.addEventListener("focus", watchSettings);
+setInterval(watchSettings, 4000);
+watchSettings();
 void refreshCount();

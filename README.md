@@ -15,4 +15,15 @@ Firebase 콘솔의 **Realtime Database → Rules**에서 [database.rules.json](d
 - `/number`에 총 당첨 인원을 입력합니다. 0이면 신규 당첨이 마감됩니다.
 - 브라우저의 `localStorage`에 무작위 참여 키와 확정 결과를 저장합니다. 같은 브라우저와 사이트 주소에서 다시 열면 당첨 또는 미당첨 결과를 그대로 보여 줍니다. 브라우저 데이터를 지우거나 다른 브라우저를 쓰면 새 참여로 처리됩니다.
 - 참여 키는 256비트 무작위 값입니다. 새 당첨 순번은 `/giftSlots`에 참여 키의 SHA-256 해시와 함께 저장됩니다. 순번과 해시는 공개되며 원래 참여 키는 공개되지 않습니다. 기존 `/giftEvent` 기록은 읽기 전용으로 유지됩니다. 참여 제한은 브라우저 저장소 기준입니다.
-- 새 행사를 열려면 `/number`를 0으로 설정하고 `/giftEvent`와 `/giftSlots`를 초기화합니다. `docs/app.js`의 `storageKey`를 새 행사 값으로 변경하고 Pages 반영이 끝난 뒤 새로운 정원을 입력하세요. 기록이 필요하면 초기화 전에 백업하세요.
+- 새 행사는 관리자 화면의 초기화로 시작합니다. 초기화하면 `/giftEvent`와 `/giftSlots`가 삭제되고 `/giftRound`가 바뀝니다. 참여 페이지는 열린 상태에서 약 4초마다 정원과 회차를 확인합니다. 초기화 시 이전 회차의 참여 키와 결과를 삭제하며, 정원 변경 시에는 결과만 지우고 같은 회차의 참여 키를 보존합니다. 초기화로 정원은 바뀌지 않습니다. 기록이 필요하면 초기화 전에 백업하세요.
+
+## 관리자 페이지
+
+[경품 관리자](https://mingeon101.github.io/check_gift/admin/)에서 정원 설정, 당첨 기록 초기화, 참여 QR 다운로드를 할 수 있습니다.
+
+관리자 연결에는 Firebase 프로젝트의 Realtime Database 관리자 권한이 있는 Google 계정의 단기 OAuth 액세스 토큰이 필요합니다. [Google OAuth Playground](https://developers.google.com/oauthplayground/)에서 아래 두 범위를 승인하고 액세스 토큰으로 교환한 뒤 관리자 화면에 입력하세요.
+
+- `https://www.googleapis.com/auth/firebase.database`
+- `https://www.googleapis.com/auth/userinfo.email`
+
+토큰은 관리자 탭의 메모리에만 두며, 저장소나 QR에는 넣지 않습니다. 관리자 기능을 열기 전에 이 저장소의 최신 RTDB 규칙을 Firebase 콘솔에 적용하세요.

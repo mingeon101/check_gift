@@ -19,7 +19,7 @@
       ".read": true,
       "$slot": {
         ".write": "!data.exists() && newData.exists()",
-        ".validate": "newData.hasChildren(['position', 'entry']) && newData.child('position').isNumber() && newData.child('position').val() + '' == $slot && newData.child('position').val() % 1 == 0 && newData.child('position').val() > (root.child('giftEvent/claimed').exists() ? root.child('giftEvent/claimed').val() : 0) && root.child('number').isNumber() && newData.child('position').val() <= root.child('number').val() && (newData.child('position').val() == (root.child('giftEvent/claimed').exists() ? root.child('giftEvent/claimed').val() : 0) + 1 || root.child('giftSlots').child((newData.child('position').val() - 1) + '').exists())",
+        ".validate": "newData.hasChildren(['position', 'entry', 'round']) && newData.child('position').isNumber() && newData.child('position').val() + '' == $slot && newData.child('position').val() % 1 == 0 && newData.child('position').val() > (root.child('giftEvent/claimed').exists() ? root.child('giftEvent/claimed').val() : 0) && root.child('number').isNumber() && newData.child('position').val() <= root.child('number').val() && (newData.child('position').val() == (root.child('giftEvent/claimed').exists() ? root.child('giftEvent/claimed').val() : 0) + 1 || root.child('giftSlots').child((newData.child('position').val() - 1) + '').exists())",
         "position": {
           ".validate": "newData.isNumber()"
         },
@@ -28,8 +28,14 @@
         },
         "$other": {
           ".validate": false
+        },
+        "round": {
+          ".validate": "newData.isString() && newData.val() == (root.child('giftRound').exists() ? root.child('giftRound').val() : 'legacy')"
         }
       }
+    },
+    "giftRound": {
+      ".read": true
     }
   }
 }
