@@ -3,6 +3,8 @@ const storageKey = "check-gift-event-1";
 const tokenPattern = /^[a-f0-9]{64}$/;
 
 const button = document.querySelector("#check");
+const slider = document.querySelector("#reveal");
+const sliderPanel = document.querySelector("#slider-panel");
 const remaining = document.querySelector("#remaining");
 const result = document.querySelector("#result");
 let countRequest = 0;
@@ -113,7 +115,8 @@ async function checkEntry() {
   return entry;
 }
 
-async function checkAutomatically() {
+async function revealResult() {
+  sliderPanel.hidden = true;
   button.hidden = true;
   showResult("pending", "당첨 여부를 확인 중이에요…");
   try {
@@ -129,11 +132,24 @@ async function checkAutomatically() {
   }
 }
 
-button.addEventListener("click", checkAutomatically);
-const savedEntry = readEntry();
-if (savedEntry?.position !== undefined) {
-  displayEntry(savedEntry);
-  void refreshCount();
-} else {
-  void checkAutomatically();
+function updateSlider() {
+  slider.style.setProperty("--progress", slider.value + "%");
 }
+
+slider.addEventListener("input", () => {
+  updateSlider();
+  if (slider.valueAsNumber === 100 && !sliderPanel.hidden) void revealResult();
+});
+
+slider.addEventListener("change", () => {
+  if (sliderPanel.hidden) return;
+  if (slider.valueAsNumber === 100) {
+    void revealResult();
+  } else if (!slider.matches(":focus-visible")) {
+    slider.value = "0";
+    updateSlider();
+  }
+});
+
+button.addEventListener("click", revealResult);
+void refreshCount();
