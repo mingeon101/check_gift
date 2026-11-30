@@ -3,8 +3,8 @@ const storageKey = "check-gift-event-1";
 const tokenPattern = /^[a-f0-9]{64}$/;
 
 const button = document.querySelector("#check");
-const slider = document.querySelector("#reveal");
-const sliderPanel = document.querySelector("#slider-panel");
+const ticket = document.querySelector("#reveal");
+let drag = null;
 const remaining = document.querySelector("#remaining");
 const result = document.querySelector("#result");
 let countRequest = 0;
@@ -116,7 +116,7 @@ async function checkEntry() {
 }
 
 async function revealResult() {
-  sliderPanel.hidden = true;
+  ticket.hidden = true;
   button.hidden = true;
   showResult("pending", "당첨 여부를 확인 중이에요…");
   try {
@@ -132,23 +132,38 @@ async function revealResult() {
   }
 }
 
-function updateSlider() {
-  slider.style.setProperty("--progress", slider.value + "%");
+function finishDrag(event, cancelled = false) {
+  if (drag?.id !== event.pointerId) return;
+  const moved = event.clientX - drag.start;
+  const threshold = Math.min(120, ticket.offsetWidth * 0.26);
+  drag = null;
+  ticket.classList.remove("dragging");
+
+  if (!cancelled && moved >= threshold) {
+    void revealResult();
+  } else {
+    ticket.style.removeProperty("--slide");
+  }
 }
 
-slider.addEventListener("input", () => {
-  updateSlider();
-  if (slider.valueAsNumber === 100 && !sliderPanel.hidden) void revealResult();
+ticket.addEventListener("pointerdown", (event) => {
+  if (!event.isPrimary || event.button !== 0) return;
+  drag = { id: event.pointerId, start: event.clientX };
+  ticket.setPointerCapture(event.pointerId);
+  ticket.classList.add("dragging");
 });
 
-slider.addEventListener("change", () => {
-  if (sliderPanel.hidden) return;
-  if (slider.valueAsNumber === 100) {
-    void revealResult();
-  } else if (!slider.matches(":focus-visible")) {
-    slider.value = "0";
-    updateSlider();
-  }
+ticket.addEventListener("pointermove", (event) => {
+  if (drag?.id !== event.pointerId) return;
+  const moved = Math.max(0, event.clientX - drag.start);
+  ticket.style.setProperty("--slide", Math.min(moved, ticket.offsetWidth * 0.65) + "px");
+});
+
+ticket.addEventListener("pointerup", (event) => finishDrag(event));
+ticket.addEventListener("pointercancel", (event) => finishDrag(event, true));
+ticket.addEventListener("lostpointercapture", (event) => finishDrag(event, true));
+ticket.addEventListener("click", (event) => {
+  if (event.detail === 0 && !ticket.hidden) void revealResult();
 });
 
 button.addEventListener("click", revealResult);

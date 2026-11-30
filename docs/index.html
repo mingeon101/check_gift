@@ -10,17 +10,16 @@
 </head>
 <body>
   <main class="card">
-    <section class="ticket" aria-labelledby="title">
-      <div class="gift" aria-hidden="true"><span class="gift-box"></span><span class="gift-bow"></span></div>
-      <h1 id="title">경품 당첨 티켓</h1>
-      <div class="ticket-divider" aria-hidden="true"></div>
-      <div id="slider-panel">
-        <label for="reveal">밀어서 당첨 확인</label>
-        <input id="reveal" type="range" min="0" max="100" value="0" aria-label="끝까지 밀어서 당첨 확인">
-      </div>
+    <div class="ticket-stage">
+      <button id="reveal" class="ticket" type="button">
+        <span class="gift" aria-hidden="true"><span class="gift-box"></span><span class="gift-bow"></span></span>
+        <span class="ticket-title">경품 당첨 티켓</span>
+        <span class="ticket-divider" aria-hidden="true"></span>
+        <span class="ticket-instruction">티켓을 오른쪽으로 밀어 확인</span>
+      </button>
       <p id="result" role="status" hidden></p>
       <button id="check" type="button" hidden>다시 확인하기</button>
-    </section>
+    </div>
     <div class="count">
       <span>남은 당첨 인원</span>
       <strong id="remaining" aria-live="polite">확인 중</strong>

@@ -1,6 +1,6 @@
 # 경품 당첨 확인
 
-GitHub Pages에서 Firebase Realtime Database에 REST API로 직접 연결합니다. RTDB의 `/number`가 총 당첨 인원입니다. 골드 티켓의 손잡이를 끝까지 밀면 선착순 참여 또는 기존 결과 확인이 진행됩니다. RTDB 보안 규칙으로 정원을 확인하고 당첨 인원과 순번을 한 번에 저장합니다.
+GitHub Pages에서 Firebase Realtime Database에 REST API로 직접 연결합니다. RTDB의 `/number`가 총 당첨 인원입니다. 골드 티켓을 오른쪽으로 밀면 선착순 참여 또는 기존 결과 확인이 진행됩니다. RTDB 보안 규칙으로 정원을 확인하고 당첨 인원과 순번을 한 번에 저장합니다.
 
 ## Firebase 설정
 
