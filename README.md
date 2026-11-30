@@ -1,12 +1,10 @@
 # 경품 당첨 확인
 
-GitHub Pages에서 실행되며 Firebase Realtime Database의 `/number`를 총 당첨 인원으로 사용합니다. RTDB가 당첨 인원과 개인 당첨 순번을 동시에 저장하고, 보안 규칙이 정원과 중복 당첨을 검증합니다.
+GitHub Pages에서 Firebase Realtime Database에 REST API로 직접 연결합니다. RTDB의 `/number`가 총 당첨 인원입니다. RTDB 보안 규칙으로 정원을 확인하고 당첨 인원과 순번을 한 번에 저장합니다.
 
 ## Firebase 설정
 
-1. Firebase 콘솔에서 `coupon-be4b5` 프로젝트를 열고, **프로젝트 설정 → 내 앱**에서 웹 앱을 선택하거나 등록합니다. 웹 앱 설정의 공개 `apiKey`를 `docs/firebase-config.js`에 넣어 커밋합니다.
-2. **Authentication → Sign-in method**에서 **익명** 로그인을 사용 설정합니다. **Authentication → Settings → Authorized domains**에 `mingeon101.github.io`를 추가합니다.
-3. **Realtime Database → Rules**에서 `database.rules.json`의 규칙을 적용합니다. 다른 기능의 규칙이 있다면 필요한 기존 규칙을 보존하면서 병합하고, 루트와 `/giftEvent` 상위 경로에서 전체 읽기 또는 쓰기를 허용하는 규칙을 제거하세요. 상위 경로에서 부여한 권한은 하위 경로에서 취소할 수 없습니다.
+Firebase 콘솔의 **Realtime Database → Rules**에서 [database.rules.json](database.rules.json)의 규칙을 적용합니다. 다른 기능의 규칙이 있으면 필요한 기존 규칙을 보존하면서 병합하세요. 루트나 `/giftEvent` 상위 경로에서 전체 읽기 또는 쓰기를 허용하면 하위 규칙에서 해당 권한을 취소할 수 없습니다.
 
 ## GitHub Pages 배포
 
@@ -14,7 +12,7 @@ GitHub Pages에서 실행되며 Firebase Realtime Database의 `/number`를 총 �
 
 ## 운영
 
-- `/number`에는 총 당첨 인원을 0 이상의 정수로 설정합니다. 0이면 신규 당첨이 마감됩니다.
-- `/giftEvent/claimed`에는 당첨 인원, `/giftEvent/winners/{uid}`에는 해당 참가자의 당첨 순번이 기록됩니다. 참가자는 자신의 순번만 조회할 수 있습니다.
-- 중복 확인은 브라우저에 유지되는 익명 계정 기준입니다. 다른 브라우저나 저장 데이터를 지운 브라우저에서는 다른 계정으로 참여할 수 있습니다.
-- 새 행사는 `/number`를 0으로 설정한 뒤 `/giftEvent`를 초기화하고 새 정원을 입력하세요. 기록이 필요하면 초기화 전에 백업하세요.
+- `/number`에 총 당첨 인원을 입력합니다. 0이면 신규 당첨이 마감됩니다.
+- 브라우저의 `localStorage`에 무작위 참여 키와 확정 결과를 저장합니다. 같은 브라우저와 사이트 주소에서 다시 열면 당첨 또는 미당첨 결과를 그대로 보여 줍니다. 브라우저 데이터를 지우거나 다른 브라우저를 쓰면 새 참여로 처리됩니다.
+- 참여 키는 256비트 무작위 값입니다. 당첨 기록 목록은 공개되지 않으며, 개별 기록은 해당 키를 알고 있을 때 조회할 수 있습니다. 참여 제한은 브라우저 저장소 기준입니다.
+- 새 행사를 열려면 `/number`를 0으로 설정하고 `/giftEvent`를 초기화합니다. `docs/app.js`의 `storageKey`를 새 행사 값으로 변경하고 Pages 반영이 끝난 뒤 새로운 정원을 입력하세요. 기록이 필요하면 초기화 전에 백업하세요.

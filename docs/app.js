@@ -1,15 +1,15 @@
-import { firebaseConfig } from "./firebase-config.js";
+const databaseUrl = "https://coupon-be4b5-default-rtdb.firebaseio.com";
+const storageKey = "check-gift-event-1";
+const tokenPattern = /^[a-f0-9]{64}$/;
 
 const button = document.querySelector("#check");
 const remaining = document.querySelector("#remaining");
 const result = document.querySelector("#result");
-let authClient;
 let countRequest = 0;
 
 async function database(path, options = {}) {
-  const { token, body } = options;
-  const url = new URL(path + ".json", firebaseConfig.databaseURL);
-  if (token) url.searchParams.set("auth", token);
+  const { body } = options;
+  const url = new URL(path + ".json", databaseUrl);
 
   const response = await fetch(url, {
     method: body ? "PATCH" : "GET",
@@ -48,42 +48,32 @@ async function refreshCount() {
   }
 }
 
-async function getUser() {
-  const signIn = async () => {
-    if (!authClient) {
-      const [app, auth] = await Promise.all([
-        import("https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js"),
-        import("https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js"),
-      ]);
-      const client = auth.initializeAuth(app.initializeApp(firebaseConfig), {
-        persistence: auth.browserLocalPersistence,
-      });
-      authClient = { client, signInAnonymously: auth.signInAnonymously };
-    }
-    const { client, signInAnonymously } = authClient;
-    await client.authStateReady();
-    return client.currentUser ?? (await signInAnonymously(client)).user;
-  };
-
-  return navigator.locks
-    ? navigator.locks.request("check-gift-anonymous-auth", signIn)
-    : signIn();
+function readEntry() {
+  try {
+    const entry = JSON.parse(localStorage.getItem(storageKey));
+    return tokenPattern.test(entry?.key ?? "") ? entry : null;
+  } catch {
+    return null;
+  }
 }
 
-async function claim(user) {
-  const token = await user.getIdToken();
-  const winnerPath = "winners/" + user.uid;
+function saveEntry(entry) {
+  localStorage.setItem(storageKey, JSON.stringify(entry));
+}
+
+async function claim(key) {
+  const winnerPath = "winners/" + key;
 
   for (let attempt = 0; attempt <= 6; attempt++) {
     const { total, claimed } = await readCounts();
-    const existing = await database("/giftEvent/" + winnerPath, { token });
+    const existing = await database("/giftEvent/" + winnerPath);
     if (Number.isSafeInteger(existing) && existing > 0) return existing;
     if (claimed >= total) return null;
     if (attempt === 6) break;
 
     const position = claimed + 1;
     try {
-      await database("/giftEvent", { token, body: { claimed: position, [winnerPath]: position } });
+      await database("/giftEvent", { body: { claimed: position, lastClaim: key, [winnerPath]: position } });
       return position;
     } catch (error) {
       if (error.status !== 401 && error.status !== 403) throw error;
@@ -99,23 +89,41 @@ function showResult(state, message) {
   result.textContent = message;
 }
 
-button.addEventListener("click", async () => {
-  if (!firebaseConfig.apiKey) {
-    showResult("error", "아직 경품 확인을 준비 중이에요.");
-    return;
+function displayEntry(entry) {
+  if (entry.position === null) {
+    showResult("sold-out", "모든 경품이 소진되어 당첨되지 않았어요.");
+  } else if (Number.isSafeInteger(entry.position) && entry.position > 0) {
+    showResult("won", "축하합니다! 선착순 " + entry.position + "번째로 당첨됐어요.");
   }
+}
+
+async function checkEntry() {
+  let entry = readEntry();
+  if (!entry) {
+    const bytes = crypto.getRandomValues(new Uint8Array(32));
+    const key = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+    entry = { key };
+    saveEntry(entry);
+  }
+
+  if (entry.position === undefined) {
+    entry.position = await claim(entry.key);
+    saveEntry(entry);
+  }
+  return entry;
+}
+
+button.addEventListener("click", async () => {
   button.disabled = true;
   button.textContent = "확인 중…";
   result.hidden = true;
   try {
-    const position = await claim(await getUser());
-    if (position === null) {
-      showResult("sold-out", "모든 경품이 소진되어 당첨되지 않았어요.");
-    } else {
-      showResult("won", "축하합니다! 선착순 " + position + "번째로 당첨됐어요.");
-    }
+    const entry = navigator.locks
+      ? await navigator.locks.request(storageKey, checkEntry)
+      : await checkEntry();
+    displayEntry(entry);
   } catch {
-    showResult("error", "당첨 여부를 확인하지 못했어요. 잠시 후 다시 눌러 주세요.");
+    showResult("error", "당첨 여부를 확인하지 못했어요. 브라우저 저장소를 허용한 뒤 다시 시도해 주세요.");
   } finally {
     button.disabled = false;
     button.textContent = "당첨 여부 다시 확인하기";
@@ -123,4 +131,6 @@ button.addEventListener("click", async () => {
   }
 });
 
+const savedEntry = readEntry();
+if (savedEntry) displayEntry(savedEntry);
 void refreshCount();
