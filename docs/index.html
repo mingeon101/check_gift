@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#121d2c">
   <title>경품 당첨 확인</title>
-  <link rel="stylesheet" href="./style.css">
-  <script type="module" src="./app.js"></script>
+  <link rel="stylesheet" href="./style.css?v=gold-swipe">
+  <script type="module" src="./app.js?v=gold-swipe"></script>
 </head>
 <body>
   <main class="card">
@@ -19,9 +19,13 @@
         <span class="gift" aria-hidden="true"><span class="gift-box"></span><span class="gift-bow"></span></span>
         <span class="ticket-title">경품 당첨 티켓</span>
         <span class="ticket-divider" aria-hidden="true"></span>
-        <span class="ticket-instruction">티켓을 오른쪽으로 밀어 확인</span>
+        <span class="ticket-instruction">
+          <span>티켓을 잡고 오른쪽으로 밀기</span>
+          <span class="swipe-direction" aria-hidden="true">››</span>
+        </span>
       </button>
     </div>
+    <p class="swipe-hint" id="swipe-hint">티켓 어느 곳에서든 밀 수 있어요.</p>
     <div class="count">
       <span>남은 당첨 인원</span>
       <strong id="remaining" aria-live="polite">확인 중</strong>

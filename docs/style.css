@@ -77,7 +77,40 @@ body {
   transition-duration: 280ms;
 }
 .ticket:focus-visible { outline: 2px solid #fff0c8; outline-offset: -7px; }
-.ticket-instruction { display: block; font-size: .95rem; font-weight: 750; }
+.ticket-instruction {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 50px;
+  padding: 9px 12px 9px 15px;
+  border: 1px solid #876130;
+  border-radius: 12px;
+  background: #3c2a1b;
+  color: #ffebba;
+  text-align: left;
+  font-size: .96rem;
+  font-weight: 750;
+}
+.swipe-direction {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 32px;
+  border-radius: 8px;
+  background: #f2d58e;
+  color: #3c2a1b;
+  font: 750 1.55rem/1 system-ui, sans-serif;
+  letter-spacing: -.13em;
+  padding-right: .13em;
+}
+.swipe-hint {
+  margin: 12px 0 0;
+  color: #d4d9df;
+  font-size: .875rem;
+  line-height: 1.4;
+}
 @media (prefers-reduced-motion: reduce) { .ticket, .ticket.revealed { transition: none; } }
 [hidden] { display: none !important; }
 .gift {

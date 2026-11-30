@@ -4,6 +4,7 @@ const tokenPattern = /^[a-f0-9]{64}$/;
 
 const button = document.querySelector("#check");
 const ticket = document.querySelector("#reveal");
+const swipeHint = document.querySelector("#swipe-hint");
 let drag = null;
 const remaining = document.querySelector("#remaining");
 const result = document.querySelector("#result");
@@ -119,6 +120,7 @@ async function revealResult() {
   const firstReveal = !ticket.disabled;
   ticket.disabled = true;
   ticket.classList.add("revealed");
+  swipeHint.hidden = true;
   button.hidden = true;
   showResult("pending", "당첨 여부를 확인 중이에요…");
   if (firstReveal) result.focus({ preventScroll: true });
@@ -138,7 +140,7 @@ async function revealResult() {
 function finishDrag(event, cancelled = false) {
   if (drag?.id !== event.pointerId) return;
   const moved = event.clientX - drag.start;
-  const threshold = Math.min(120, ticket.offsetWidth * 0.26);
+  const threshold = Math.min(88, ticket.offsetWidth * 0.22);
   drag = null;
   ticket.classList.remove("dragging");
 
