@@ -5,8 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#121d2c">
   <title>경품 관리자</title>
-  <link rel="stylesheet" href="./admin.css">
-  <script type="module" src="./admin.js"></script>
+  <link rel="stylesheet" href="./admin.css?v=realtime">
+  <script defer src="https://accounts.google.com/gsi/client"></script>
+  <script type="module" src="./admin.js?v=realtime"></script>
 </head>
 <body>
   <main>
@@ -16,18 +17,17 @@
     </header>
     <section aria-labelledby="access-title">
       <h2 id="access-title">관리자 연결</h2>
-      <form id="connect">
-        <label for="token">Google OAuth 액세스 토큰</label>
-        <input id="token" type="password" required autocomplete="off" spellcheck="false">
-        <button type="submit">연결</button>
+      <div class="actions">
+        <button id="connect" type="button">Google 계정으로 연결</button>
         <button id="disconnect" type="button" hidden>연결 해제</button>
-      </form>
-      <p class="muted">Firebase 관리자 권한이 있는 계정의 단기 토큰을 사용하세요. 토큰은 이 탭을 닫으면 사라집니다.</p>
+      </div>
+      <p id="access-help" class="muted">Firebase 관리자 권한이 있는 Google 계정으로 연결하세요.</p>
+      <a id="console-link" href="https://console.firebase.google.com/project/coupon-be4b5/database/coupon-be4b5-default-rtdb/data" target="_blank" rel="noopener" hidden>Firebase 콘솔에서 관리</a>
     </section>
     <div class="dashboard">
       <section aria-labelledby="manage-title">
         <h2 id="manage-title">당첨 인원</h2>
-        <dl>
+        <dl aria-live="polite">
           <div><dt>총 정원</dt><dd id="total">—</dd></div>
           <div><dt>당첨</dt><dd id="claimed">—</dd></div>
           <div><dt>남은 인원</dt><dd id="remaining">—</dd></div>
@@ -42,12 +42,19 @@
       </section>
       <section class="qr" aria-labelledby="qr-title">
         <h2 id="qr-title">참여 페이지 QR</h2>
-        <img width="200" height="200" src="./ticket-qr.png" alt="경품 당첨 참여 페이지 QR 코드">
+        <button id="show-qr" type="button" aria-expanded="false" aria-controls="qr-toast">QR 코드 보기</button>
         <a href="../">참여 페이지 열기</a>
-        <a class="muted" href="./ticket-qr.png" download="경품-참여-QR.png">QR 이미지 저장</a>
       </section>
     </div>
     <p id="status" role="status"></p>
+    <aside id="qr-toast" class="qr-toast" aria-labelledby="qr-toast-title" hidden>
+      <div class="toast-heading">
+        <h2 id="qr-toast-title">참여 QR 코드</h2>
+        <button id="close-qr" type="button">닫기</button>
+      </div>
+      <img width="200" height="200" src="./ticket-qr.png" alt="경품 당첨 참여 페이지 QR 코드">
+      <a href="./ticket-qr.png" download="경품-참여-QR.png">QR 이미지 저장</a>
+    </aside>
   </main>
 </body>
 </html>

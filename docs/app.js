@@ -1,4 +1,6 @@
-const databaseUrl = "https://coupon-be4b5-default-rtdb.firebaseio.com";
+import { databaseUrl, watchDatabase } from "./rtdb-live.js";
+
+
 const legacyRound = "legacy";
 const storageKey = "check-gift-event-1";
 const settingsKey = storageKey + ":settings";
@@ -260,12 +262,14 @@ ticket.addEventListener("click", (event) => {
 
 button.addEventListener("click", revealResult);
 
-function watchSettings() {
-  if (!document.hidden) void syncSettings().catch(() => {});
+async function watchSettings() {
+  if (document.hidden) return;
+  if (settingsRequest) await settingsRequest.catch(() => {});
+  void syncSettings().catch(() => {});
+  void refreshCount();
 }
 
 document.addEventListener("visibilitychange", watchSettings);
 window.addEventListener("focus", watchSettings);
-setInterval(watchSettings, 4000);
+watchDatabase(["/number", "/giftRound", "/giftEvent/claimed", "/giftSlots"], watchSettings);
 watchSettings();
-void refreshCount();
