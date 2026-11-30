@@ -15,8 +15,8 @@ async function database(path, options = {}) {
   const url = new URL(path + ".json", databaseUrl);
 
   const response = await fetch(url, {
-    method: body ? "PATCH" : "GET",
-    headers: body ? { "Content-Type": "application/json" } : undefined,
+    method: body ? "PUT" : "GET",
+    headers: body ? { "Content-Type": "application/json", "If-Match": "null_etag" } : undefined,
     body: body ? JSON.stringify(body) : undefined,
     cache: "no-store",
     signal: AbortSignal.timeout(10000),
@@ -30,15 +30,19 @@ async function database(path, options = {}) {
 }
 
 async function readCounts() {
-  const [total, storedCount] = await Promise.all([
+  const [total, storedCount, storedSlots] = await Promise.all([
     database("/number"),
     database("/giftEvent/claimed"),
+    database("/giftSlots"),
   ]);
-  const claimed = storedCount ?? 0;
-  if (!Number.isSafeInteger(total) || total < 0 || !Number.isSafeInteger(claimed) || claimed < 0) {
+  const legacyCount = storedCount ?? 0;
+  const slots = storedSlots ?? {};
+  if (!Number.isSafeInteger(total) || total < 0 || !Number.isSafeInteger(legacyCount) || legacyCount < 0) {
     throw new Error("Invalid count");
   }
-  return { total, claimed };
+  let claimed = legacyCount;
+  while (Object.hasOwn(slots, claimed + 1)) claimed++;
+  return { total, claimed, slots };
 }
 
 async function refreshCount() {
@@ -65,22 +69,27 @@ function saveEntry(entry) {
 }
 
 async function claim(key) {
-  const winnerPath = "winners/" + key;
+  const legacyPosition = await database("/giftEvent/winners/" + key);
+  if (Number.isSafeInteger(legacyPosition) && legacyPosition > 0) return legacyPosition;
 
-  for (let attempt = 0; attempt <= 6; attempt++) {
-    const { total, claimed } = await readCounts();
-    const existing = await database("/giftEvent/" + winnerPath);
-    if (Number.isSafeInteger(existing) && existing > 0) return existing;
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key));
+  const entry = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+
+  for (let attempt = 0; attempt <= 12; attempt++) {
+    const { total, claimed, slots } = await readCounts();
+    const existing = Object.values(slots).find((slot) => slot?.entry === entry);
+    if (existing) return existing.position;
     if (claimed >= total) return null;
-    if (attempt === 6) break;
+    if (attempt === 12) break;
 
     const position = claimed + 1;
     try {
-      await database("/giftEvent", { body: { claimed: position, lastClaim: key, [winnerPath]: position } });
+      // Firebase accepts this write only while the numbered slot is empty.
+      await database("/giftSlots/" + position, { body: { position, entry } });
       return position;
     } catch (error) {
-      if (error.status !== 401 && error.status !== 403) throw error;
-      // If another request won this position, read the updated state before retrying.
+      if (error.status !== 412 && error.status !== 401 && error.status !== 403) throw error;
+      // Firebase rules can reject an occupied slot before the ETag check.
     }
   }
   throw new Error("Claim not confirmed");

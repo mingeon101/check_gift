@@ -6,18 +6,28 @@
       ".read": true
     },
     "giftEvent": {
-      ".validate": "root.child('number').isNumber() && root.child('number').val() % 1 == 0 && newData.child('lastClaim').isString() && newData.child('lastClaim').val().matches(/^[a-f0-9]{64}$/) && !data.child('winners').child(newData.child('lastClaim').val()).exists() && newData.child('claimed').isNumber() && newData.child('claimed').val() == (data.child('claimed').exists() ? data.child('claimed').val() + 1 : 1) && newData.child('claimed').val() <= root.child('number').val() && newData.child('winners').child(newData.child('lastClaim').val()).val() == newData.child('claimed').val()",
       "claimed": {
-        ".read": true,
-        ".write": "newData.isNumber()"
-      },
-      "lastClaim": {
-        ".write": "newData.isString() && newData.val().matches(/^[a-f0-9]{64}$/)"
+        ".read": true
       },
       "winners": {
         "$key": {
-          ".read": "$key.matches(/^[a-f0-9]{64}$/)",
-          ".write": "$key.matches(/^[a-f0-9]{64}$/) && !data.exists() && newData.isNumber() && newData.val() == newData.parent().parent().child('claimed').val() && $key == newData.parent().parent().child('lastClaim').val()"
+          ".read": "$key.matches(/^[a-f0-9]{64}$/)"
+        }
+      }
+    },
+    "giftSlots": {
+      ".read": true,
+      "$slot": {
+        ".write": "!data.exists() && newData.exists()",
+        ".validate": "newData.hasChildren(['position', 'entry']) && newData.child('position').isNumber() && newData.child('position').val() + '' == $slot && newData.child('position').val() % 1 == 0 && newData.child('position').val() > (root.child('giftEvent/claimed').exists() ? root.child('giftEvent/claimed').val() : 0) && root.child('number').isNumber() && newData.child('position').val() <= root.child('number').val() && (newData.child('position').val() == (root.child('giftEvent/claimed').exists() ? root.child('giftEvent/claimed').val() : 0) + 1 || root.child('giftSlots').child((newData.child('position').val() - 1) + '').exists())",
+        "position": {
+          ".validate": "newData.isNumber()"
+        },
+        "entry": {
+          ".validate": "newData.isString() && newData.val().matches(/^[a-f0-9]{64}$/)"
+        },
+        "$other": {
+          ".validate": false
         }
       }
     }
