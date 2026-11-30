@@ -11,14 +11,16 @@
 <body>
   <main class="card">
     <div class="ticket-stage">
+      <div class="ticket-result">
+        <p id="result" role="status" tabindex="-1" hidden></p>
+        <button id="check" type="button" hidden>다시 확인하기</button>
+      </div>
       <button id="reveal" class="ticket" type="button">
         <span class="gift" aria-hidden="true"><span class="gift-box"></span><span class="gift-bow"></span></span>
         <span class="ticket-title">경품 당첨 티켓</span>
         <span class="ticket-divider" aria-hidden="true"></span>
         <span class="ticket-instruction">티켓을 오른쪽으로 밀어 확인</span>
       </button>
-      <p id="result" role="status" hidden></p>
-      <button id="check" type="button" hidden>다시 확인하기</button>
     </div>
     <div class="count">
       <span>남은 당첨 인원</span>

@@ -116,9 +116,12 @@ async function checkEntry() {
 }
 
 async function revealResult() {
-  ticket.hidden = true;
+  const firstReveal = !ticket.disabled;
+  ticket.disabled = true;
+  ticket.classList.add("revealed");
   button.hidden = true;
   showResult("pending", "당첨 여부를 확인 중이에요…");
+  if (firstReveal) result.focus({ preventScroll: true });
   try {
     const entry = navigator.locks
       ? await navigator.locks.request(storageKey, checkEntry)
@@ -147,7 +150,7 @@ function finishDrag(event, cancelled = false) {
 }
 
 ticket.addEventListener("pointerdown", (event) => {
-  if (!event.isPrimary || event.button !== 0) return;
+  if (ticket.disabled || !event.isPrimary || event.button !== 0) return;
   drag = { id: event.pointerId, start: event.clientX };
   ticket.setPointerCapture(event.pointerId);
   ticket.classList.add("dragging");
@@ -156,14 +159,14 @@ ticket.addEventListener("pointerdown", (event) => {
 ticket.addEventListener("pointermove", (event) => {
   if (drag?.id !== event.pointerId) return;
   const moved = Math.max(0, event.clientX - drag.start);
-  ticket.style.setProperty("--slide", Math.min(moved, ticket.offsetWidth * 0.65) + "px");
+  ticket.style.setProperty("--slide", Math.min(moved, ticket.offsetWidth + 12) + "px");
 });
 
 ticket.addEventListener("pointerup", (event) => finishDrag(event));
 ticket.addEventListener("pointercancel", (event) => finishDrag(event, true));
 ticket.addEventListener("lostpointercapture", (event) => finishDrag(event, true));
 ticket.addEventListener("click", (event) => {
-  if (event.detail === 0 && !ticket.hidden) void revealResult();
+  if (event.detail === 0 && !ticket.disabled) void revealResult();
 });
 
 button.addEventListener("click", revealResult);
